@@ -26,6 +26,16 @@ cc = meson.get_compiler('c')
 
 
 inc = include_directories('include')
+fs = import('fs')
+if cc.get_define('MAUS_NO_THREAD_LOCAL', prefix: fs.read('include/maus_platform.h'), include_directories: inc) == '1'
+    warning('''
+    Thread local variables unavailable. Error handling strings may not be
+    thread safe. If your platform supports thread local variables, add its
+    support in maus_platform.h
+'''
+    )
+endif
+
 common_sources = [
     'source/maus.c',
     'source/maus_font.c',
