@@ -4,6 +4,7 @@
 #include "maus.h"
 #include "maus_input.h"
 #include "maus_windows.h"
+#include "maus_utils.h"
 
 typedef struct {
 	UINT    vk;
@@ -304,7 +305,6 @@ char* maus_clipboard_get_text(Maus* mw)
 	HANDLE hmem;
 
 	const char* text;
-	size_t len;
 
 	if (!OpenClipboard(be->hwnd))
 		return NULL;
@@ -322,10 +322,7 @@ char* maus_clipboard_get_text(Maus* mw)
 			mw->clipboard = NULL;
 		}
 
-		len = strlen(text) + 1;
-		mw->clipboard = malloc(len);
-		if (mw->clipboard)
-			memcpy(mw->clipboard, text, len);
+		mw->clipboard = maus_strdup(text);
 
 		GlobalUnlock(hmem);
 	}
