@@ -146,11 +146,6 @@ ule_u32 maus_color_blend(ule_u32 src, ule_u32 dst);
    returns multiplied color */
 MausColor maus_color_tint(MausColor color, MausColor tint);
 
-/* set pixel at coordinates to color.
-   this function blends where possible and checks bounds.
-   if you want something faster, use the MAUS_PIXEL_AT macro */
-void maus_set_pixel(Maus* mw, int x, int y, MausColor col);
-
 /* set text to system clipboard */
 void maus_clipboard_set_text(Maus* mw, const char* text);
 
@@ -167,17 +162,14 @@ ule_i8 maus_close_window(Maus* mw);
 /* create window from Maus. returns 0 on fail */
 ule_i8 maus_create_window(Maus* mw);
 
-/* log message to output `fd` and die */
-void maus_die(const char* fmt, ...);
+/* change behavior of mouse based on state passed */
+void maus_cursor_set_mode(Maus* mw, MausCursorState state);
 
 /* get time since arbitrary start point (ns) */
 ule_u64 maus_get_time_ns(void);
 
 /* initialise and fills the Maus. returns NULL on fail */
 Maus* maus_init(const char* title, int x, int y, int width, int height);
-
-/* log message to output `fd` */
-void maus_log(FILE* fd, const char* fmt, ...);
 
 /* poll for events then fill `ev` with retrieved events.
    returns 1 if event polled, else 0.
@@ -195,14 +187,16 @@ void maus_present(Maus* mw);
    else 0 */
 ule_i8 maus_resize(Maus* mw, ule_u32 width, ule_u32 height);
 
+/* set pixel at coordinates to color.
+   this function blends where possible and checks bounds.
+   if you want something faster, use the MAUS_PIXEL_AT macro */
+void maus_set_pixel(Maus* mw, int x, int y, MausColor col);
+
 /* sleep for `ms` milliseconds */
 void maus_sleep(ule_u32 ms);
 
 /* cap framerate to targetted fps */
 void maus_target_fps(Maus* mw, ule_u32 fps);
-
-/* change behavior of mouse based on state passed */
-void maus_cursor_set_mode(Maus* mw, MausCursorState state);
 
 #ifndef MAUS_NO_FONT
 #include "maus_font.h"
