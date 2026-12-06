@@ -1,3 +1,6 @@
+> Note: New breaking changes after release
+> [pre-v0.1.0](https://github.com/uint23/libmaus/releases/tag/v0.1.0) or commit `789cdb4df801baa9cd91442ea06ee48ecae4da29`
+
 ![logo](assets/logo_256x112.png)  
 is a small, cross-platform, software windowing library written in ANSI C
 
