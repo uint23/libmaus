@@ -202,7 +202,7 @@ void maus_sleep(ule_u32 ms);
 void maus_target_fps(Maus* mw, ule_u32 fps);
 
 /* change behavior of mouse based on state passed */
-void maus_cur_set_mode(Maus* mw, MausCursorState state);
+void maus_cursor_set_mode(Maus* mw, MausCursorState state);
 
 #ifndef MAUS_NO_FONT
 #include "maus_font.h"

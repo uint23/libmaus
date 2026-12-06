@@ -32,22 +32,22 @@ void handle_ev(Maus* mw, MausEvent* ev)
 			};
 			if (keys[MAUS_KEY_CONTROL_L] && keys[MAUS_KEY_P]) {
 				cur_visible ?
-				maus_cur_set_mode(mw, MAUS_CURSOR_STATE_HIDDEN) :
-				maus_cur_set_mode(mw, MAUS_CURSOR_STATE_VISIBLE);
+				maus_cursor_set_mode(mw, MAUS_CURSOR_STATE_HIDDEN) :
+				maus_cursor_set_mode(mw, MAUS_CURSOR_STATE_VISIBLE);
 
 				cur_visible = !cur_visible;
 			}
 			if (keys[MAUS_KEY_CONTROL_L] && keys[MAUS_KEY_L]) {
 				cur_locked ?
-				maus_cur_set_mode(mw, MAUS_CURSOR_STATE_FREE) :
-				maus_cur_set_mode(mw, MAUS_CURSOR_STATE_LOCKED);
+				maus_cursor_set_mode(mw, MAUS_CURSOR_STATE_FREE) :
+				maus_cursor_set_mode(mw, MAUS_CURSOR_STATE_LOCKED);
 
 				cur_locked = !cur_locked;
 			}
 			if (keys[MAUS_KEY_CONTROL_L] && keys[MAUS_KEY_R]) {
 				cur_relative ?
-				maus_cur_set_mode(mw, MAUS_CURSOR_STATE_ABSOLUTE) :
-				maus_cur_set_mode(mw, MAUS_CURSOR_STATE_RELATIVE);
+				maus_cursor_set_mode(mw, MAUS_CURSOR_STATE_ABSOLUTE) :
+				maus_cursor_set_mode(mw, MAUS_CURSOR_STATE_RELATIVE);
 
 				cur_relative = !cur_relative;
 			}

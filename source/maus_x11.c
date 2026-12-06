@@ -788,7 +788,7 @@ ule_i8 maus_resize(Maus* mw, ule_u32 width, ule_u32 height)
 	return 1;
 }
 
-void maus_cur_set_mode(Maus* mw, MausCursorState state)
+void maus_cursor_set_mode(Maus* mw, MausCursorState state)
 {
 	MausBackend* be = &mw->backend;
 	Display* dpy = be->display;
