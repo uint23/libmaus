@@ -19,10 +19,10 @@ If you do not have access to meson, here is an example on manually building
 the X11 backend:
 ```
 # You don't need to also compile source/maus_font.c
-cc -c source/maus.c source/maus_font.c source/maus_x11.c source/utils.c \
+cc -c source/maus.c source/maus_font.c source/maus_x11.c source/maus_utils.c \
       -Iinclude -DBACKEND_X11 -lX11 -lXext -lXi
 
-ar rcs libmaus.a maus.o maus_font.o maus_x11.o utils.o
+ar rcs libmaus.a maus.o maus_font.o maus_x11.o maus_utils.o
 ```
 
 ### Usage

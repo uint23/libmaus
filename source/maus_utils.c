@@ -1,7 +1,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "utils.h"
+#include "maus_utils.h"
 
 char* maus_strdup(const char* src)
 {

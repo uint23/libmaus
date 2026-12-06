@@ -40,7 +40,7 @@ common_sources = [
     'source/maus.c',
     'source/maus_font.c',
     'source/uleutf.c',
-    'source/utils.c',
+    'source/maus_utils.c',
 ]
 backend_sources = []
 deps = []

@@ -14,7 +14,7 @@
 #include "maus.h"
 #include "maus_input.h"
 #include "maus_x11.h"
-#include "utils.h"
+#include "maus_utils.h"
 
 typedef struct {
 	KeySym  x11;
