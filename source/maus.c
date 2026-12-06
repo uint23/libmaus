@@ -7,10 +7,14 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 
 #include "maus.h"
+#include "maus_platform.h"
 #include "uletypes.h"
+
+static MAUS_THREAD_LOCAL char error_string[1024];
 
 MausColor maus_color_argb(ule_u8 a, ule_u8 r, ule_u8 g, ule_u8 b)
 {
@@ -59,22 +63,9 @@ void maus_clear(Maus* mw, MausColor col)
 			MAUS_PIXEL_AT(mw, x, y) = pixel;
 }
 
-void maus_set_pixel(Maus* mw, int x, int y, MausColor col)
+const char* maus_get_error(void)
 {
-	ule_u32* p = NULL;
-	ule_u32 pixel = 0u;
-
-	if (!mw || !mw->bfb || !col.a)
-		return;
-
-	if (x < 0 || y < 0 ||
-	    (ule_u32)x >= mw->width || (ule_u32)y >= mw->height)
-		return;
-
-	p = &MAUS_PIXEL_AT(mw, x, y);
-	pixel = MAUS_UNPACK_COL(col);
-
-	*p = col.a == 255 ? pixel : maus_color_blend(pixel, *p);
+	return error_string;
 }
 
 ule_u64 maus_get_time_ns(void)
@@ -99,6 +90,34 @@ ule_u64 maus_get_time_ns(void)
 
 	return (sec * 1000000000) + ((rem * 1000000000) / frequency.QuadPart);
 #endif
+}
+
+void maus_set_error(const char* str)
+{
+	size_t len = strlen(str);
+	if (len >= sizeof(error_string))
+		len = sizeof(error_string) - 1;
+
+	memcpy(error_string, str, len);
+	error_string[len] = '\0';
+}
+
+void maus_set_pixel(Maus* mw, int x, int y, MausColor col)
+{
+	ule_u32* p = NULL;
+	ule_u32 pixel = 0u;
+
+	if (!mw || !mw->bfb || !col.a)
+		return;
+
+	if (x < 0 || y < 0 ||
+	    (ule_u32)x >= mw->width || (ule_u32)y >= mw->height)
+		return;
+
+	p = &MAUS_PIXEL_AT(mw, x, y);
+	pixel = MAUS_UNPACK_COL(col);
+
+	*p = col.a == 255 ? pixel : maus_color_blend(pixel, *p);
 }
 
 void maus_sleep(ule_u32 ms)

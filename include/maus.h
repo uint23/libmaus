@@ -165,6 +165,9 @@ ule_i8 maus_create_window(Maus* mw);
 /* change behavior of mouse based on state passed */
 void maus_cursor_set_mode(Maus* mw, MausCursorState state);
 
+/* retrieve the internal libmaus string. */
+const char* maus_get_error(void);
+
 /* get time since arbitrary start point (ns) */
 ule_u64 maus_get_time_ns(void);
 
@@ -186,6 +189,10 @@ void maus_present(Maus* mw);
 /* resize window to specified width and height. returns 1 on resize success,
    else 0 */
 ule_i8 maus_resize(Maus* mw, ule_u32 width, ule_u32 height);
+
+/* set the internal error string. you (probably) don't want to use this if
+   you're a libmaus user. the maximum capacity of the buffer is 1024 */
+void maus_set_error(const char* str);
 
 /* set pixel at coordinates to color.
    this function blends where possible and checks bounds.
