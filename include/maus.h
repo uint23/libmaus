@@ -69,7 +69,7 @@ typedef enum {
 	MAUS_EV_MOUSE_BUTTON,
 	MAUS_EV_MOUSE_MOTION,
 	MAUS_EV_RESIZE,
-	MAUS_EV_REDRAW, /* TODO: MAUS_EV_REDRAW for windows */
+	MAUS_EV_REDRAW, /* TODO: Windows: MAUS_EV_REDRAW */
 	MAUS_EV_LAST
 } MausEventType;
 
@@ -93,7 +93,7 @@ typedef struct {
 	struct {
 		struct {
 			MausMouseButton button;
-			ule_i8              pressed;
+			ule_i8          pressed;
 		} button;
 
 		struct {
@@ -120,17 +120,17 @@ typedef struct {
 	ule_u32  stride;
 
 	const char* title;
-	ule_u32 width;
-	ule_u32 height;
-	ule_i32 x;
-	ule_i32 y;
+	ule_u32     width;
+	ule_u32     height;
+	ule_i32     x;
+	ule_i32     y;
 
-	ule_i8 key_codes[MAUS_KEYCODE_LAST]; /* physical keys */
-	ule_i8 key_syms[MAUS_KEY_LAST];      /* logical keys */
-	MausKey key_map[MAUS_KEYCODE_LAST];  /* pressed keysyms */
+	ule_i8  key_codes[MAUS_KEYCODE_LAST]; /* physical keys */
+	ule_i8  key_syms[MAUS_KEY_LAST];      /* logical keys */
+	MausKey key_map[MAUS_KEYCODE_LAST];   /* pressed keysyms */
 
 	MausCursor cursor;
-	ule_i8         mouse_buttons[MAUS_MOUSE_BUTTON_LAST];
+	ule_i8     mouse_buttons[MAUS_MOUSE_BUTTON_LAST];
 } Maus;
 
 /* clear screen with color: `col` */

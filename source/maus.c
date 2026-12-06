@@ -12,14 +12,6 @@
 #include "maus.h"
 #include "uletypes.h"
 
-static void vlog(FILE* fd, const char* fmt, va_list ap);
-
-static void vlog(FILE* fd, const char* fmt, va_list ap)
-{
-	fprintf(fd, "maus: ");
-	vfprintf(fd, fmt, ap);
-}
-
 MausColor maus_color_argb(ule_u8 a, ule_u8 r, ule_u8 g, ule_u8 b)
 {
 	MausColor color;
@@ -85,17 +77,6 @@ void maus_set_pixel(Maus* mw, int x, int y, MausColor col)
 	*p = col.a == 255 ? pixel : maus_color_blend(pixel, *p);
 }
 
-void maus_die(const char* fmt, ...)
-{
-	va_list ap;
-
-	va_start(ap, fmt);
-	vlog(stderr, fmt, ap);
-	va_end(ap);
-
-	exit(EXIT_FAILURE);
-}
-
 ule_u64 maus_get_time_ns(void)
 {
 #if !defined(_WIN32)
@@ -118,16 +99,6 @@ ule_u64 maus_get_time_ns(void)
 
 	return (sec * 1000000000) + ((rem * 1000000000) / frequency.QuadPart);
 #endif
-}
-
-void maus_log(FILE* fd, const char* fmt, ...)
-{
-	va_list ap;
-
-	va_start(ap, fmt);
-	vlog(fd, fmt, ap);
-	fputc('\n', fd);
-	va_end(ap);
 }
 
 void maus_sleep(ule_u32 ms)
