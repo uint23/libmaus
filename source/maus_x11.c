@@ -81,11 +81,13 @@ static ule_i8 fb_create_shm(Maus* mw)
 	size_t size;
 	int (*old_xerr)(Display*, XErrorEvent*);
 
-	if (!XShmQueryExtension(be->display))
+	if (!XShmQueryExtension(be->display)) {
+		maus_set_error("fb_create_shm: XShm extension unavailable");
 		return 0;
+	}
 
 	if (!vis) {
-		maus_log(stderr, "could not get default visual");
+		maus_set_error("fb_create_shm: could not get default visual");
 		return 0;
 	}
 
@@ -95,18 +97,18 @@ static ule_i8 fb_create_shm(Maus* mw)
 	);
 
 	if (!be->image) {
-		maus_log(stderr, "could not create XImage (shm)");
+		maus_set_error("fb_create_shm: could not create XImage (shm)");
 		return 0;
 	}
 
 	if (be->image->bits_per_pixel != 32) {
 		XDestroyImage(be->image);
 		be->image = NULL;
-		maus_log(stderr, "XImage not 32bpp");
+		maus_set_error("fb_create_shm: XImage not 32bpp");
 		return 0;
 	}
 
-	size = be->image->bytes_per_line * be->image->height;
+	size = (size_t)be->image->bytes_per_line * be->image->height;
 #ifdef __OpenBSD__
 	be->shm.shmid = shmget(IPC_PRIVATE, size, IPC_CREAT | 0666);
 #else
@@ -116,16 +118,18 @@ static ule_i8 fb_create_shm(Maus* mw)
 	if (be->shm.shmid < 0) {
 		XDestroyImage(be->image);
 		be->image = NULL;
-		maus_log(stderr, "shmget() failed");
+		maus_set_error("fb_create_shm: shmget() failed");
 		return 0;
 	}
 
 	be->shm.shmaddr = shmat(be->shm.shmid, NULL, 0);
 	if (be->shm.shmaddr == (char*)-1) {
 		shmctl(be->shm.shmid, IPC_RMID, NULL);
+		be->shm.shmid = -1;
+		be->shm.shmaddr = NULL;
 		XDestroyImage(be->image);
 		be->image = NULL;
-		maus_log(stderr, "shmat() failed");
+		maus_set_error("fb_create_shm: shmat() failed");
 		return 0;
 	}
 
@@ -135,8 +139,10 @@ static ule_i8 fb_create_shm(Maus* mw)
 	xerrored = 0;
 	old_xerr = XSetErrorHandler(xerr);
 
-	if (!XShmAttach(be->display, &be->shm))
+	if (!XShmAttach(be->display, &be->shm)) {
+		maus_set_error("fb_create_shm: XShmAttach failed");
 		xerrored = 1;
+	}
 
 	XSync(be->display, False);
 	XSetErrorHandler(old_xerr);
@@ -149,7 +155,6 @@ static ule_i8 fb_create_shm(Maus* mw)
 		mw->fb = NULL;
 		be->shm.shmaddr = NULL;
 		be->shm.shmid = -1;
-		maus_log(stderr, "XShmAttach failed");
 		return 0;
 	}
 
@@ -420,10 +425,11 @@ static MausMouseButton mouse_button_to_maus(int btn)
 
 static int xerr(Display* dpy, XErrorEvent* ev)
 {
-	char buf[256];
+	char buf[256] = "xerr: ";
+	size_t len = strlen(buf);
 
-	XGetErrorText(dpy, ev->error_code, buf, sizeof(buf));
-	maus_log(stderr, "X11 error: %s (request=%u, minor=%u, resource=%lu)", buf, ev->request_code, ev->minor_code, ev->resourceid);
+	XGetErrorText(dpy, ev->error_code, buf + len, sizeof(buf) - len);
+	maus_set_error(buf);
 	xerrored = 1;
 	return 0;
 }
@@ -505,8 +511,10 @@ void maus_clipboard_set_text(Maus* mw, const char* text)
 	MausBackend* be = &mw->backend;
 	Atom clipboard;
 
-	if (!be->display || be->win == None)
+	if (!be->display || be->win == None) {
+		maus_set_error("maus_clipboard_set_text: no X11 window for clipboard");
 		return;
+	}
 
 	/* clear old entry */
 	if (mw->clipboard) {
@@ -514,8 +522,13 @@ void maus_clipboard_set_text(Maus* mw, const char* text)
 		mw->clipboard = NULL;
 	}
 
-	if (text)
+	if (text) {
 		mw->clipboard = maus_strdup(text);
+		if (!mw->clipboard) {
+			maus_set_error("maus_clipboard_set_text: failed to allocate clipboard text");
+			return;
+		}
+	}
 
 	clipboard = XInternAtom(be->display, "CLIPBOARD", False);
 	XSetSelectionOwner(be->display, clipboard, be->win, CurrentTime);
@@ -525,9 +538,9 @@ void maus_clipboard_set_text(Maus* mw, const char* text)
 char* maus_clipboard_get_text(Maus* mw)
 {
 	MausBackend* be = &mw->backend;
-	Atom clipboard = XInternAtom(be->display, "CLIPBOARD", False);
-	Atom utf8_string = XInternAtom(be->display, "UTF8_STRING", False);
-	Atom maus_clipboard_prop = XInternAtom(be->display, "MAUS_CLIPBOARD_PROP", False);
+	Atom clipboard;
+	Atom utf8_string;
+	Atom maus_clipboard_prop;
 
 	XEvent xev;
 	ule_i8 ok = 0;
@@ -541,6 +554,15 @@ char* maus_clipboard_get_text(Maus* mw)
 	unsigned char* prop_data = NULL;
 
 	char* res = NULL;
+
+	if (!be->display || be->win == None) {
+		maus_set_error("maus_clipboard_get_text: no X11 window for clipboard");
+		return NULL;
+	}
+
+	clipboard = XInternAtom(be->display, "CLIPBOARD", False);
+	utf8_string = XInternAtom(be->display, "UTF8_STRING", False);
+	maus_clipboard_prop = XInternAtom(be->display, "MAUS_CLIPBOARD_PROP", False);
 
 	/* fetch clipboard data to `maus_clipboard_prop`
 	   window property */
@@ -558,20 +580,27 @@ char* maus_clipboard_get_text(Maus* mw)
 			break;
 		}
 	}
-	if (!ok)
+	if (!ok) {
+		maus_set_error("maus_clipboard_get_text: failed to receive X11 clipboard text");
 		return NULL;
+	}
 
 	/* read string off property */
-	XGetWindowProperty(
+	if (XGetWindowProperty(
 		be->display, be->win, maus_clipboard_prop, 0,LONG_MAX,
 		True, utf8_string, &actual_type, &actual_fmt, &nitems,
 		&bytes_after, &prop_data
-	);
+	) != Success) {
+		maus_set_error("maus_clipboard_get_text: failed to read X11 clipboard property");
+		return NULL;
+	}
 
 	if (prop_data) {
 		res = maus_strdup((char*)prop_data);
 		XFree(prop_data);
 	}
+	if (!res)
+		maus_set_error("maus_clipboard_get_text: failed to read clipboard text");
 
 	return res;
 }
@@ -608,6 +637,7 @@ ule_i8 maus_close_window(Maus* mw)
 	if (be->win != None) {
 		XUnmapWindow(be->display, be->win);
 		XDestroyWindow(be->display, be->win);
+		be->win = None;
 	}
 
 	return 1;
@@ -626,8 +656,10 @@ ule_i8 maus_create_window(Maus* mw)
 		0u, 0u, 0u
 	);
 
-	if (*win == None)
+	if (*win == None) {
+		maus_set_error("maus_create_window: failed to create X11 window");
 		return 0;
+	}
 
 	XSelectInput(dpy, *win,
 		ExposureMask | KeyPressMask | KeyReleaseMask | ButtonPressMask |
@@ -648,7 +680,7 @@ ule_i8 maus_create_window(Maus* mw)
 
 	be->gc = XCreateGC(dpy, *win, 0, NULL);
 	if (!be->gc) {
-		maus_log(stderr, "failed to create window GC");
+		maus_set_error("maus_create_window: failed to create window GC");
 		maus_close_window(mw);
 		return 0;
 	}
@@ -658,18 +690,29 @@ ule_i8 maus_create_window(Maus* mw)
 
 Maus* maus_init(const char* title, int x, int y, int width, int height)
 {
-	Display* d = XOpenDisplay(NULL);
-	Maus* mw = calloc(1, sizeof(Maus));
-	MausBackend* be = &mw->backend;
+	Display* d;
+	Maus* mw;
+	MausBackend* be;
 
-	if (MAUS_WARN_BACKEND_AUTO_SEL)
-		maus_log(stderr, "backend auto-selected: X11");
-
-	if (!d) {
-		maus_die("failed to open X11 display");
+	if (width <= 0 || height <= 0 || width > 65535 || height > 65535) {
+		maus_set_error("maus_init: invalid X11 window dimensions");
 		return NULL;
 	}
 
+	d = XOpenDisplay(NULL);
+	if (!d) {
+		maus_set_error("maus_init: failed to open X11 display");
+		return NULL;
+	}
+
+	mw = calloc(1, sizeof(Maus));
+	if (!mw) {
+		XCloseDisplay(d);
+		maus_set_error("maus_init: failed to allocate Maus");
+		return NULL;
+	}
+
+	be = &mw->backend;
 	be->display = d;
 	be->root = DefaultRootWindow(d);
 	be->win = None;
@@ -694,14 +737,13 @@ Maus* maus_init(const char* title, int x, int y, int width, int height)
 	be->shm.shmid = -1;
 	be->shm.shmaddr = NULL;
 	if (!fb_create(mw)) {
-		maus_log(stderr, "failed to create framebuffer");
 		maus_close(mw);
 		free(mw);
 		return NULL;
 	}
-	mw->bfb = calloc(mw->stride * mw->height, sizeof(ule_u32));
+	mw->bfb = calloc((size_t)mw->stride * mw->height, sizeof(ule_u32));
 	if (!mw->bfb) {
-		maus_log(stderr, "failed to allocate back buffer");
+		maus_set_error("maus_init: failed to allocate back buffer");
 		maus_close(mw);
 		free(mw);
 		return NULL;
@@ -742,18 +784,23 @@ void maus_event_wait(Maus* mw, MausEvent* ev)
 void maus_present(Maus* mw)
 {
 	MausBackend* be = &mw->backend;
-	ule_u32 bytes;
+	size_t bytes;
 
-	if (!be->image || be->win == None)
+	if (!be->image || !mw->bfb || be->win == None) {
+		maus_set_error("maus_present: no window or framebuffer to present");
 		return;
+	}
 
-	bytes = mw->stride * mw->height * sizeof(ule_u32);
+	bytes = (size_t)mw->stride * mw->height * sizeof(ule_u32);
 	memcpy(mw->fb, mw->bfb, bytes);
 
-	XShmPutImage(
+	if (!XShmPutImage(
 		be->display, be->win, be->gc, be->image,
 		0, 0, 0, 0, mw->width, mw->height, False
-	);
+	)) {
+		maus_set_error("maus_present: XShmPutImage failed");
+		return;
+	}
 
 	XFlush(be->display);
 }
@@ -762,8 +809,11 @@ ule_i8 maus_resize(Maus* mw, ule_u32 width, ule_u32 height)
 {
 	MausBackend* be = &mw->backend;
 
-	if (width == 0 || height == 0 ||
-	    (mw->width == width && mw->height == height))
+	if (width == 0 || height == 0 || width > 65535 || height > 65535) {
+		maus_set_error("maus_resize: invalid X11 window dimensions");
+		return 0;
+	}
+	if (mw->width == width && mw->height == height && mw->bfb)
 		return 0;
 
 	fb_destroy(mw);
@@ -781,9 +831,12 @@ ule_i8 maus_resize(Maus* mw, ule_u32 width, ule_u32 height)
 	if (!fb_create(mw))
 		return 0;
 
-	mw->bfb = calloc(mw->stride * mw->height, sizeof(ule_u32));
-	if (!mw->bfb)
+	mw->bfb = calloc((size_t)mw->stride * mw->height, sizeof(ule_u32));
+	if (!mw->bfb) {
+		maus_set_error("maus_resize: failed to allocate back buffer");
+		fb_destroy(mw);
 		return 0;
+	}
 
 	return 1;
 }
@@ -798,11 +851,11 @@ void maus_cursor_set_mode(Maus* mw, MausCursorState state)
 	int grab;
 
 	if (!dpy) {
-		maus_log(stderr, "display is NULL");
+		maus_set_error("maus_cursor_set_mode: display is NULL");
 		return;
 	}
 	if (win == None) {
-		maus_log(stderr, "win is None");
+		maus_set_error("maus_cursor_set_mode: win is None");
 		return;
 	}
 
@@ -837,7 +890,7 @@ void maus_cursor_set_mode(Maus* mw, MausCursorState state)
 		);
 
 		if (grab != GrabSuccess) {
-			maus_log(stderr, "failed to grab mouse pointer");
+			maus_set_error("maus_cursor_set_mode: failed to grab mouse pointer");
 			return;
 		}
 
@@ -863,7 +916,7 @@ void maus_cursor_set_mode(Maus* mw, MausCursorState state)
 		);
 
 		if (grab != GrabSuccess) {
-			maus_log(stderr, "failed to grab mouse pointer");
+			maus_set_error("maus_cursor_set_mode: failed to grab mouse pointer");
 			return;
 		}
 
